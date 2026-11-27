@@ -1,0 +1,26 @@
+[project]
+name = "rag-enterprise"
+version = "0.1.0"
+description = "RAG 통합 시스템 — 공통 인프라 / 규정 챗봇 / 하이브리드 추천 / RAGAS 평가"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "python-dotenv>=1.0",
+    "langchain>=0.3",
+    "langchain-core>=0.3",
+    "langchain-text-splitters>=0.3",
+    "langchain-openai>=0.2",
+    "langchain-community>=0.3",
+    "langchain-postgres>=0.0.12",
+    "psycopg[binary]>=3.2",
+    "rank-bm25>=0.2.2",
+    "ragas>=0.2",
+    "datasets>=3.0",
+    "numpy>=1.26",
+]
+
+[tool.uv]
+package = false
