@@ -3,79 +3,76 @@ from pydantic import BaseModel, Field
 
 
 class PolicyMetadata(BaseModel):
-    """청크에 붙는 표준 메타데이터. 필터링과 출처 표기가 전부 여기서 나온다."""
-    doc_id: str
-    title: str
-    department: str
-    chunk_index: int
-    content_hash: str
+    """PGVector JSONB 컬럼에 저장할 사내 규정 표준 메타데이터."""
+    doc_id: str = Field(description="원본 문서 고유 식별자 (예: hr_policy_2026)")
+    department: str = Field(description="소관 부서 (예: 인사팀, 정보보안팀)")
+    page: int = Field(default=1, description="원본 문서 페이지 번호")
+    chunk_index: int = Field(description="문서 내 청크 순번")
+    content_hash: str = Field(description="증분 인덱싱 판별을 위한 SHA-256 해시값")
 
 
 class ChunkPreviewRequest(BaseModel):
-    small_chunk_size: int = Field(300, ge=50, le=4000)
-    large_chunk_size: int = Field(1000, ge=50, le=4000)
-    chunk_overlap: int = Field(100, ge=0, le=1000)
-    sample_count: int = Field(2, ge=0, le=10, description="전략마다 보여줄 샘플 청크 수")
+    file_path: str = Field(default="data/hr_policy.txt", description="대상 문서 경로")
+    small_chunk_size: int = Field(default=100, ge=50, le=1000)
+    large_chunk_size: int = Field(default=500, ge=100, le=2000)
+    chunk_overlap: int = Field(default=50, ge=0, le=500)
 
 
 class StrategyPreview(BaseModel):
     chunk_size: int
     chunk_overlap: int
-    total_chunks: int
+    count: int
     avg_chars: float
-    max_chars: int
-    samples: list[str]
+    sample: str
 
 
 class ChunkPreviewResponse(BaseModel):
-    source_documents: int
-    small: StrategyPreview
-    large: StrategyPreview
+    file_path: str
+    small_strategy: StrategyPreview
+    large_strategy: StrategyPreview
     comment: str
 
 
-class IndexRequest(BaseModel):
-    chunk_size: int = Field(1000, ge=50, le=4000)
-    chunk_overlap: int = Field(100, ge=0, le=1000)
+class IndexDocumentRequest(BaseModel):
+    file_path: str = Field(default="data/hr_policy.txt", description="인덱싱할 문서 경로")
+    doc_id: str = Field(default="hr_policy_2026", description="문서 고유 식별자")
+    department: str = Field(default="인사팀", description="소관 부서명")
+    chunk_size: int = Field(default=500, ge=100, le=2000)
+    chunk_overlap: int = Field(default=50, ge=0, le=500)
 
 
-class IndexResponse(BaseModel):
-    total_chunks: int
-    indexed_chunks: int
-    skipped_chunks: int
-    collection: str
-    message: str
-
-
-class AskRequest(BaseModel):
-    question: str = Field(..., min_length=2)
-    department: str | None = Field(None, description="부서 Pre-filtering. 없으면 전체 검색")
-    top_k: int = Field(5, ge=1, le=20)
-    score_threshold: float = Field(0.3, ge=0.0, le=1.0)
-
-
-class Citation(BaseModel):
-    number: int
+class IndexDocumentResponse(BaseModel):
     doc_id: str
-    title: str
     department: str
-    snippet: str
+    total_chunks: int
+    inserted_chunks: int
+    skipped_chunks: int
+
+
+class ChatbotAskRequest(BaseModel):
+    question: str = Field(default="재택근무 코어타임은 몇 시부터 몇 시까지인가요?", min_length=2)
+    department: str | None = Field(default="인사팀", description="부서 필터 (선택)")
+    top_k: int = Field(default=4, ge=1, le=10)
+    score_threshold: float = Field(default=0.35, ge=0.0, le=1.0)
 
 
 class CitedAnswerOutput(BaseModel):
-    """LLM 이 이 구조로 답하게 강제한다 (with_structured_output).
-
-    cited_numbers 가 핵심이다. 검색된 문서를 전부 출처로 내보내면
-    실제로 쓰지 않은 문서까지 근거인 척하게 된다.
-    """
-    answer: str = Field(..., description="문장 안에 [1], [2] 형태로 인용 번호를 단 답변")
-    cited_numbers: list[int] = Field(default_factory=list, description="실제로 인용한 번호만")
-    has_answer: bool = Field(..., description="제공된 문맥만으로 답할 수 있으면 True")
+    """LLM Structured Output 전용 응답 스키마."""
+    answer: str = Field(description="제공된 문맥만을 근거로 작성된 답변 (문장 끝에 [1], [2] 인용 표기)")
+    cited_numbers: list[int] = Field(default_factory=list, description="실제 인용된 문맥 번호 배열")
 
 
-class AskResponse(BaseModel):
+class CitationSource(BaseModel):
+    number: int
+    doc_id: str
+    department: str
+    page: int
+    snippet: str
+
+
+class ChatbotAskResponse(BaseModel):
     question: str
     answer: str
-    citations: list[Citation]
+    sources: list[CitationSource]
     retrieved_count: int
     department_filter: str | None
