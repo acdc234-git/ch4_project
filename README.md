@@ -176,7 +176,13 @@ DB 가 없어도 기동 자체는 막지 않는다 — `/chunks/preview` 는 DB 
 
 같은 문서를 100자로 자르면 2청크(평균 56자), 500자로 자르면 1청크(평균 114자)다.
 
-> **남은 캡처** — `ask` (인용 번호와 `sources` 역매핑)
+**캡처 — 부서 필터 + 인용 역매핑**
+
+![챗봇 질의응답](docs/images/09-chatbot-ask.jpg)
+
+`department: "인사팀"` 으로 후보를 좁히고 임계치를 넘은 1건만 문맥에 넣었다.
+답변 끝에 `[1]` 이 붙고 `sources` 에는 그 번호에 해당하는 문서만 들어간다.
+검색된 문서를 전부 출처로 내보내지 않는다는 뜻이다.
 
 ---
 
@@ -247,7 +253,21 @@ Pre-filtering 은 검색 **전에** 건다. 사후로 하면 Top-K 가 예산 �
 구분이 안 되기 때문이다. BM25 가 모델코드 토큰을 정확히 때려 1위로 끌어올렸고,
 가중 RRF(`bm25_weight 0.6`)가 그 순위를 지켰다. 하이브리드를 쓰는 이유가 이 한 줄에 있다.
 
-> **남은 캡처** — `personalized`(이원화 질의 + 추천 사유)
+**캡처 — 활동 로그 기반 개인화 추천**
+
+![개인화 추천](docs/images/10-personalized.jpg)
+
+질의가 둘로 갈린 것이 그대로 보인다.
+
+```
+keyword_query   16ZD90SP-KR0193 GU605MV-KR0057 LG전자 그램 프로 16 ... RTX 4070 64GB 램
+semantic_query  외부 미팅과 출장이 잦아 백팩에 넣고 다니기 편하면서도 도커 컨테이너
+                여러 개와 로컬 LLM을 원활하게 실행할 수 있는 노트북을 ...
+```
+
+앞은 BM25 가 때릴 토큰 나열, 뒤는 벡터가 읽을 서술형 문장이다. 하나로는 둘 다 못 만족시킨다.
+후보 39건을 재정렬한 1위는 고객이 실제로 조회했던 `16ZD90SP-KR0193` 이고,
+추천 사유도 활동 이력(무게·도커·로컬 LLM)과 연결돼 나온다.
 
 ---
 
@@ -307,6 +327,18 @@ RAGAS 가 자체 기본 모델을 쓰면 비용과 결과가 통제되지 않는
 
 > **남은 캡처** — `run`(`vector_only` 에서 `RETRIEVAL_FAILURE` 진단),
 > `regression`(`improvement_delta`, `regression_passed`)
+
+측정은 확인했다. `vector_only` / `limit=2` 기준:
+
+```
+context_precision  0.2500     -> RANKING_FAILURE
+context_recall     0.5000     -> RETRIEVAL_FAILURE
+faithfulness       1.0000       (환각 없음)
+answer_relevancy   0.4622     -> ANSWER_RELEVANCE_FAILURE
+```
+
+벡터 단독이 파생 모델을 구분하지 못해 검색 지표가 낮고, 반면 faithfulness 는 1.0 이다.
+**가져온 문맥 안에서만 답했으나 애초에 맞는 문맥을 못 가져왔다**는 전형적인 검색 실패다.
 
 ---
 

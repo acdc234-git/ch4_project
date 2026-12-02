@@ -10,6 +10,7 @@ from typing import Any
 from evaluation.schemas import METRIC_NAMES
 from shared.core.exceptions import ExternalServiceException
 from shared.core.logger import get_logger
+from shared.core.config import settings
 from shared.core.vector_store import get_embeddings, get_llm
 
 logger = get_logger(__name__)
@@ -48,7 +49,20 @@ def apply_compat_patch() -> bool:
 
 
 def run_ragas(collected: list[dict[str, Any]]) -> list[dict[str, float | None]]:
-    """샘플별 4대 지표. 한 샘플이 터져도 전체를 멈추지 않는다."""
+    """샘플별 4대 지표. 한 샘플이 터져도 전체를 멈추지 않는다.
+
+    RAGAS 쪽에서 나는 오류는 전부 ExternalServiceException 으로 바꿔 올린다.
+    그냥 두면 500 '서버 내부 오류' 로만 보여서 무엇이 틀렸는지 알 수 없다.
+    """
+    try:
+        return _run_ragas_inner(collected)
+    except ExternalServiceException:
+        raise
+    except Exception as exc:
+        raise ExternalServiceException(f"RAGAS 평가 실패: {type(exc).__name__}: {exc}") from exc
+
+
+def _run_ragas_inner(collected: list[dict[str, Any]]) -> list[dict[str, float | None]]:
     apply_compat_patch()
 
     from datasets import Dataset
@@ -58,6 +72,19 @@ def run_ragas(collected: list[dict[str, Any]]) -> list[dict[str, float | None]]:
     from ragas.metrics import (answer_relevancy, context_precision,
                                context_recall, faithfulness)
 
+    # reasoning 계열 모델(gpt-5/6, o1/o3/o4)은 temperature 를 1 이외로 받지 않는다.
+    # RAGAS 는 기본으로 1e-8(단일 생성)이나 0.3(다중 생성)을 넣어 400 이 나고,
+    # raise_exceptions=False 때문에 조용히 전 지표가 NaN 이 된다.
+    # LangchainLLMWrapper 는 이 버전에서 deprecated 프록시라 상속할 수 없다.
+    # 만들어진 인스턴스의 메서드만 덮어쓴다.
+    llm_wrapper = LangchainLLMWrapper(get_llm())
+    if settings.LLM_MODEL.lower().startswith(("gpt-5", "gpt-6", "o1", "o3", "o4")):
+        try:
+            llm_wrapper.get_temperature = lambda n: 1.0
+            logger.info("reasoning 모델이라 평가용 temperature 를 1 로 고정합니다.")
+        except Exception as exc:
+            logger.warning("temperature 고정 실패(계속 진행): %s", exc)
+
     payload = {
         "question": [c["question"] for c in collected],
         "answer": [c["answer"] for c in collected],
@@ -66,7 +93,7 @@ def run_ragas(collected: list[dict[str, Any]]) -> list[dict[str, float | None]]:
     }
     kwargs = {
         "metrics": [context_precision, context_recall, faithfulness, answer_relevancy],
-        "llm": LangchainLLMWrapper(get_llm()),
+        "llm": llm_wrapper,
         "embeddings": LangchainEmbeddingsWrapper(get_embeddings()),
         # 한 샘플이 터져도 NaN 으로 두고 나머지를 계속 평가한다.
         "raise_exceptions": False,
