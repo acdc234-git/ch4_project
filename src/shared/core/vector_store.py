@@ -31,8 +31,11 @@ def get_llm() -> BaseChatModel:
     from langchain_openai import ChatOpenAI
 
     kwargs: dict[str, Any] = {"model": settings.LLM_MODEL, "api_key": settings.API_KEY}
-    # reasoning 계열 모델만 reasoning_effort 를 받는다. 아닌 모델에 넘기면 400 이 난다.
-    if settings.REASONING_EFFORT:
+    # reasoning 계열 모델만 reasoning_effort 를 받는다. gpt-4o-mini 같은 모델에 보내면
+    # TypeError 가 아니라 400 이 돌아와서 아래 폴백이 안 걸린다. 모델 이름으로 먼저 거른다.
+    model = settings.LLM_MODEL.lower()
+    is_reasoning = model.startswith(("gpt-5", "o1", "o3", "o4"))
+    if settings.REASONING_EFFORT and is_reasoning:
         kwargs["reasoning_effort"] = settings.REASONING_EFFORT
     try:
         return ChatOpenAI(**kwargs)

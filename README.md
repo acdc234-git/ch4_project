@@ -170,7 +170,13 @@ DB 가 없어도 기동 자체는 막지 않는다 — `/chunks/preview` 는 DB 
 
 `inserted_chunks: 0`, `skipped_chunks: 1` — `_fetch_existing_hashes()` 가 동작한다는 증거다.
 
-> **남은 캡처** — `chunks/preview`, `ask` (인용 번호와 `sources` 역매핑)
+**캡처 — 청킹 전략 비교**
+
+![청킹 비교](docs/images/06-chunks-preview.jpg)
+
+같은 문서를 100자로 자르면 2청크(평균 56자), 500자로 자르면 1청크(평균 114자)다.
+
+> **남은 캡처** — `ask` (인용 번호와 `sources` 역매핑)
 
 ---
 
@@ -218,8 +224,30 @@ Pre-filtering 은 검색 **전에** 건다. 사후로 하면 Top-K 가 예산 �
 4. `compressed_spec`(홍보 문구 없는 1문장)과 활동 이력에 연결한 `recommend_reason` 을 반환한다.
    범위를 벗어난 `doc_index` 는 버린다 — 엉뚱한 상품이 추천되는 것을 막는다.
 
-> **남은 캡처** — `catalog/sync` 1·2회차(1,000건 스킵), `search/hybrid`(모델코드 1위),
-> `personalized`(이원화 질의 + 추천 사유)
+**캡처 — 배치 증분 적재 (재호출)**
+
+![카탈로그 증분 적재](docs/images/07-catalog-sync-skipped.jpg)
+
+이미 1,000건이 적재된 상태에서 다시 호출하면 `newly_inserted_count: 0`,
+`skipped_existing_count: 1000` 이다. 임베딩 API 를 한 번도 부르지 않는다.
+
+**캡처 — 하이브리드 검색: 모델코드 핀포인트**
+
+![하이브리드 검색](docs/images/08-search-hybrid.jpg)
+
+`16ZD90SP-KR0193` 으로 검색한 결과다. 상위 5개가 모두 같은 그램 프로 16 라인업의
+파생 모델인데, **요청한 모델이 정확히 1위**다.
+
+```
+1위  16ZD90SP-KR0193   bm25_rank 1   vector_rank 4
+2위  16ZD90SP-KR0913   bm25_rank 4   vector_rank 1
+```
+
+벡터 단독이었다면 `KR0913` 이 1위였다. 설명이 거의 같은 파생 모델들이라 임베딩으로는
+구분이 안 되기 때문이다. BM25 가 모델코드 토큰을 정확히 때려 1위로 끌어올렸고,
+가중 RRF(`bm25_weight 0.6`)가 그 순위를 지켰다. 하이브리드를 쓰는 이유가 이 한 줄에 있다.
+
+> **남은 캡처** — `personalized`(이원화 질의 + 추천 사유)
 
 ---
 
