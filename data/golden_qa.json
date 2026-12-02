@@ -1,0 +1,78 @@
+[
+  {
+    "question_id": "QA-EK-001",
+    "query_type": "exact_keyword",
+    "question": "16ZD90SP-KR0193 모델의 상세 스펙과 가격을 알려주세요.",
+    "ground_truth": "LG전자 그램 프로 16 (코어 울트라7 / RTX4070 8GB / 64GB / 512GB NVMe) [16ZD90SP-KR0193] 의 상세 스펙은 1.19kg, 코어 울트라7, RTX4070 8GB, 64GB, 512GB NVMe 이며 가격은 1,500,000원입니다.",
+    "target_model_codes": [
+      "16ZD90SP-KR0193"
+    ]
+  },
+  {
+    "question_id": "QA-EK-002",
+    "query_type": "exact_keyword",
+    "question": "27UQ850V-KR0002 모델의 상세 스펙과 가격을 알려주세요.",
+    "ground_truth": "LG전자 울트라파인 4K UHD (27인치 4K / KVM 스위치 내장 / DCI-P3 98% / 피벗/엘리베이션 스탠드) [27UQ850V-KR0002] 의 상세 스펙은 IPS Black, 27인치 4K, KVM 스위치 내장, DCI-P3 98%, 피벗/엘리베이션 스탠드 이며 가격은 460,000원입니다.",
+    "target_model_codes": [
+      "27UQ850V-KR0002"
+    ]
+  },
+  {
+    "question_id": "QA-EK-003",
+    "query_type": "exact_keyword",
+    "question": "TS4-US-AMZ-KR0008 모델의 상세 스펙과 가격을 알려주세요.",
+    "ground_truth": "칼디짓 TS4 썬더볼트4 독 (USB4 40Gbps / 90W PD 충전 / 단일 8K 30Hz 출력 / 슬림 데스크형) [TS4-US-AMZ-KR0008] 의 상세 스펙은 18포트 확장, USB4 40Gbps, 90W PD 충전, 단일 8K 30Hz 출력, 슬림 데스크형 이며 가격은 429,000원입니다.",
+    "target_model_codes": [
+      "TS4-US-AMZ-KR0008"
+    ]
+  },
+  {
+    "question_id": "QA-SH-001",
+    "query_type": "single_hop",
+    "question": "도커 컨테이너를 여러 개 띄워도 버티는 램 64GB 노트북을 추천해 주세요.",
+    "ground_truth": "RAM 64GB 를 탑재한 노트북이라면 다중 컨테이너와 IDE 동시 실행에 적합합니다.",
+    "target_model_codes": [
+      "17Z90S-KR0049",
+      "GU605MV-KR0057",
+      "NT960XGL-KR0065"
+    ]
+  },
+  {
+    "question_id": "QA-SH-002",
+    "query_type": "single_hop",
+    "question": "노트북 중 가장 저렴한 제품은 얼마인가요?",
+    "ground_truth": "노트북 카테고리에서 가장 저렴한 제품은 Apple 맥북프로 14 (코어 울트라9 / 내장그래픽 / 64GB / 2TB NVMe) [MRX33KH/A-KR0105] 로 1,200,000원입니다.",
+    "target_model_codes": [
+      "MRX33KH/A-KR0105"
+    ]
+  },
+  {
+    "question_id": "QA-SH-003",
+    "query_type": "single_hop",
+    "question": "KVM 스위치가 내장된 4K 모니터가 있나요?",
+    "ground_truth": "KVM 스위치를 내장한 27인치 4K 모니터 제품이 있습니다.",
+    "target_model_codes": [
+      "27UQ850V-KR0002"
+    ]
+  },
+  {
+    "question_id": "QA-MH-001",
+    "query_type": "multi_hop",
+    "question": "16ZD90SP-KR0193 과 함께 쓸 썬더볼트 독을 추천하고, 둘을 합한 가격을 알려주세요.",
+    "ground_truth": "그램 프로 16(16ZD90SP-KR0193)과 썬더볼트4 독을 함께 구성하면 노트북 가격과 독 가격을 합한 금액이 됩니다.",
+    "target_model_codes": [
+      "16ZD90SP-KR0193",
+      "TS4-US-AMZ-KR0008"
+    ]
+  },
+  {
+    "question_id": "QA-MH-002",
+    "query_type": "multi_hop",
+    "question": "16ZD90SP-KR0193 과 16ZD90SP-KR0361 은 무엇이 다른가요?",
+    "ground_truth": "두 제품은 같은 그램 프로 16 라인업의 파생 모델로 스펙 구성과 가격이 다릅니다.",
+    "target_model_codes": [
+      "16ZD90SP-KR0193",
+      "16ZD90SP-KR0361"
+    ]
+  }
+]

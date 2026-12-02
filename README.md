@@ -114,16 +114,20 @@ curl -X POST localhost:8000/v1/evaluations/regression -H "Content-Type: applicat
 기동 시 필수 데이터 파일을 확인하고, 컬렉션을 열고, Golden QA 를 준비한다.
 DB 가 없어도 기동 자체는 막지 않는다 — `/chunks/preview` 는 DB 없이 동작한다.
 
-> **캡처 1** — 서버 기동 로그 (lifespan 초기화)
->
-> `(여기에 캡처)`
+**캡처 — 서버 기동 로그 (lifespan 초기화)**
 
-> **캡처 2** — 검증 실패(422) 와 `APIResponse.fail` 포맷
->
-> ```bash
-> curl -X POST localhost:8000/v1/chatbot/ask -H "Content-Type: application/json" -d "{\"question\":\"x\",\"top_k\":99}"
-> ```
-> `(여기에 캡처)`
+![기동 로그](docs/images/01-lifespan-startup.png)
+
+데이터 파일 확인 → 컬렉션 2개 준비 → Golden QA 8건 생성까지 기동 시점에 끝난다.
+
+**캡처 — 검증 실패(422) 와 `APIResponse.fail` 포맷**
+
+`top_k: 99` 는 `le=10` 제약을 넘는다.
+
+![422 검증 실패](docs/images/02-validation-422.png)
+
+`RequestValidationError` 가 `errors` 안에 **필드 단위**로 정제돼 들어간다
+(`"top_k": "Input should be less than or equal to 10"`). 성공 응답과 같은 봉투를 쓴다.
 
 ---
 
@@ -154,9 +158,19 @@ DB 가 없어도 기동 자체는 막지 않는다 — `/chunks/preview` 는 DB 
 - **인용 역매핑**: 검색된 문서를 전부 출처로 내보내지 않는다. LLM 이 실제로 인용한
   번호에 해당하는 문서만 `sources` 에 담는다. 근거가 없으면 고정 문구와 빈 배열.
 
-> **캡처 3** — `chunks/preview` / `documents/index` 2회차 `skipped_chunks` / `ask`
->
-> `(여기에 캡처)`
+**캡처 — SHA-256 증분 인덱싱**
+
+1회차: 청크 1건을 새로 적재한다.
+
+![증분 적재 1회차](docs/images/03-index-first.png)
+
+같은 요청을 한 번 더 보내면 해시가 같아 **임베딩을 호출하지 않고 건너뛴다.**
+
+![증분 적재 2회차](docs/images/04-index-second-skipped.png)
+
+`inserted_chunks: 0`, `skipped_chunks: 1` — `_fetch_existing_hashes()` 가 동작한다는 증거다.
+
+> **남은 캡처** — `chunks/preview`, `ask` (인용 번호와 `sources` 역매핑)
 
 ---
 
@@ -204,9 +218,8 @@ Pre-filtering 은 검색 **전에** 건다. 사후로 하면 Top-K 가 예산 �
 4. `compressed_spec`(홍보 문구 없는 1문장)과 활동 이력에 연결한 `recommend_reason` 을 반환한다.
    범위를 벗어난 `doc_index` 는 버린다 — 엉뚱한 상품이 추천되는 것을 막는다.
 
-> **캡처 4** — `catalog/sync` 2회차 1,000건 스킵 / `search/hybrid` 모델코드 1위 / `personalized`
->
-> `(여기에 캡처 또는 시연 영상)`
+> **남은 캡처** — `catalog/sync` 1·2회차(1,000건 스킵), `search/hybrid`(모델코드 1위),
+> `personalized`(이원화 질의 + 추천 사유)
 
 ---
 
@@ -257,10 +270,15 @@ RAGAS 가 자체 기본 모델을 쓰면 비용과 결과가 통제되지 않는
 `regression_passed: true` 로 둔다. 평균만 보면 한 지표를 크게 희생하고 다른 지표로
 메운 변경이 통과한다.
 
-> **캡처 5** — `dataset` / `run`(`vector_only` 에서 `RETRIEVAL_FAILURE` 진단) /
-> `regression`(`improvement_delta`, `regression_passed: true`)
->
-> `(여기에 캡처)`
+**캡처 — Golden QA 평가셋**
+
+![평가셋](docs/images/05-evaluations-dataset.png)
+
+`exact_keyword` 3 / `single_hop` 3 / `multi_hop` 2. 정답(`ground_truth`)을
+`korean_products.json` 의 실제 필드에서 뽑으므로 평가셋이 틀릴 수 없다.
+
+> **남은 캡처** — `run`(`vector_only` 에서 `RETRIEVAL_FAILURE` 진단),
+> `regression`(`improvement_delta`, `regression_passed`)
 
 ---
 
