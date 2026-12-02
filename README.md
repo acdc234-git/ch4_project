@@ -325,20 +325,43 @@ RAGAS 가 자체 기본 모델을 쓰면 비용과 결과가 통제되지 않는
 `exact_keyword` 3 / `single_hop` 3 / `multi_hop` 2. 정답(`ground_truth`)을
 `korean_products.json` 의 실제 필드에서 뽑으므로 평가셋이 틀릴 수 없다.
 
-> **남은 캡처** — `run`(`vector_only` 에서 `RETRIEVAL_FAILURE` 진단),
-> `regression`(`improvement_delta`, `regression_passed`)
+**캡처 — 지표 측정과 실패 진단 (`vector_only`)**
 
-측정은 확인했다. `vector_only` / `limit=2` 기준:
+![평가 실행](docs/images/11-evaluations-run.jpg)
 
 ```
-context_precision  0.2500     -> RANKING_FAILURE
-context_recall     0.5000     -> RETRIEVAL_FAILURE
+context_precision  0.2500   ->  RANKING_FAILURE
+context_recall     0.5000   ->  RETRIEVAL_FAILURE
 faithfulness       1.0000       (환각 없음)
-answer_relevancy   0.4622     -> ANSWER_RELEVANCE_FAILURE
+answer_relevancy   0.4622   ->  ANSWER_RELEVANCE_FAILURE
 ```
 
-벡터 단독이 파생 모델을 구분하지 못해 검색 지표가 낮고, 반면 faithfulness 는 1.0 이다.
-**가져온 문맥 안에서만 답했으나 애초에 맞는 문맥을 못 가져왔다**는 전형적인 검색 실패다.
+**faithfulness 만 1.0 인 것이 핵심이다.** 가져온 문맥 안에서만 답했는데도 점수가 낮다 —
+생성이 아니라 **검색이 틀린 것**이다. 지표를 네 개로 나눠야 이 구분이 생긴다.
+진단마다 처방이 함께 나온다("BM25 가중치를 올리고 Pre-filtering 으로 후보 공간을 좁힐 것").
+
+**캡처 — 회귀 검증**
+
+![회귀 검증 baseline](docs/images/12-regression-baseline.jpg)
+
+![회귀 검증 통과](docs/images/13-regression-passed.jpg)
+
+| 지표 | vector_only | hybrid_rerank | delta |
+| --- | --- | --- | --- |
+| context_precision | 0.2500 | 0.6000 | **+0.3500** |
+| context_recall | 0.5000 | **1.0000** | **+0.5000** |
+| faithfulness | 1.0000 | 1.0000 | +0.0000 |
+| answer_relevancy | 0.4615 | 0.9301 | **+0.4686** |
+
+```
+mean_delta          +0.3296
+regression_passed   true
+```
+
+**`context_recall` 이 0.5 에서 1.0 으로 올랐다.** 벡터 단독은 설명이 거의 같은 파생 모델
+(`27UQ850V-KR0010`, `-KR0586`, `-KR0274` …)을 가져와 정답을 절반만 담았다.
+BM25 가 모델코드를 정확히 때리고 재정렬이 상위로 올리자 정답이 전부 문맥에 들어왔다.
+`faithfulness` 가 양쪽 다 1.0 인 것도 일관된다 — 처음부터 환각은 없었고 검색만 문제였다.
 
 ---
 
